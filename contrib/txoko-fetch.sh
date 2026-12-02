@@ -22,12 +22,13 @@ size=${TXOKO_FETCH_SIZE:-34x14}
 gap=$(printf '%*s' "${TXOKO_FETCH_GAP:-3}" '')
 width=${size%x*}
 
-# No txoko: fall back to a plain fetch.
-if ! command -v txoko >/dev/null 2>&1; then
+# No txoko (or one too old for --art and --frames): a plain fetch instead.
+plain_fetch() {
   if command -v fastfetch >/dev/null 2>&1; then exec fastfetch; fi
   if command -v neofetch >/dev/null 2>&1; then exec neofetch; fi
   exit 0
-fi
+}
+command -v txoko >/dev/null 2>&1 || plain_fetch
 
 # ----------------------------
 # System info, cached: fetch tools take up to half a second, so the cache
@@ -77,8 +78,8 @@ fi
 art_frames=()
 while IFS= read -r -d $'\f' frame; do
   art_frames+=("$frame")
-done < <(txoko --once --art --frames "$frames" --size "$size" "$@"; printf '\f')
-((${#art_frames[@]})) || exit 1
+done < <(txoko --once --art --frames "$frames" --size "$size" "$@" 2>/dev/null && printf '\f')
+((${#art_frames[@]})) || plain_fetch
 
 # One frame beside the info: as many rows as the taller of the two.
 blank=$(printf '%*s' "$width" '')
