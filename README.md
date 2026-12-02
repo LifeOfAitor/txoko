@@ -34,6 +34,7 @@ That's all you need. Every key is listed at the bottom of the screen; press <kbd
 | ⌨️ | **[Count your time at the computer](#count-your-time-at-the-computer)** | it grows on days without commits too |
 | 🍅 | **[Focus sessions](#focus-sessions)** | a new tree blooms as your pomodoro runs |
 | 👋 | **[A greeting in your shell](#a-greeting-in-your-shell)** | a neofetch-style scene each time you open a terminal |
+| 🖥️ | **[Beside neofetch or fastfetch](#beside-neofetch-or-fastfetch)** | your scene, animated, next to your system info |
 | 🪟 | **[A corner of tmux](#a-corner-of-tmux)** | a narrow pane that keeps growing while you work |
 | 📊 | **[Your status bar](#your-status-bar-or-prompt)** | `🍂 77% · 2d` in tmux or your prompt |
 | 🖼️ | **[Share a picture](#share-a-picture)** | save your scene as an image for a README or a wallpaper |
@@ -183,6 +184,35 @@ txoko --once --work
 
 `--size 46x18` changes its size, and any scene flag works too (`--once --scene arch`). Without `--work` it shows a fully grown tree.
 
+### Beside neofetch or fastfetch
+
+Keep your fetch tool's system info and swap its logo for your scene, with the snow, falling leaves, twinkling stars or fireflies moving for a few seconds. Two flags make it possible:
+
+- `--art` prints only the scene, without the info panel, and every line the same width, so other text can sit to its right.
+- `--frames N` prints N frames of the animation in one go, separated by form feeds (`\f`), all under the same moon. txoko plays 10 frames per second, so `--frames 30` is three seconds.
+
+```sh
+txoko --once --art                  # the scene alone
+txoko --once --art --frames 30      # three seconds of animation, for a script to play
+```
+
+[`contrib/txoko-fetch.sh`](contrib/txoko-fetch.sh) does the rest. It shows the info from **fastfetch** (`--logo none`) or **neofetch** (`--off`), whichever you have, plays the scene beside it, and leaves the last frame on screen like a normal fetch. It doesn't block your shell or clear the screen, and any key skips the animation. Copy it somewhere on your `PATH` and add it to `~/.zshrc`:
+
+```sh
+[[ -o interactive ]] && txoko-fetch.sh            # or: txoko-fetch.sh --scene island
+```
+
+It caches the system info so the terminal opens instantly, and refreshes it in the background for next time. Settings are environment variables:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `TXOKO_FETCH_FRAMES` | `30` | frames to play (3 seconds); `0` shows a still scene |
+| `TXOKO_FETCH_SIZE` | `34x14` | the scene's size |
+| `TXOKO_FETCH_GAP` | `3` | spaces between the scene and the info |
+| `TXOKO_FETCH_INFO` | fastfetch, else neofetch | any command that prints your info |
+
+It runs on the bash 3.2 that ships with macOS. Without txoko installed it falls back to a plain `fastfetch` or `neofetch`.
+
 ### A corner of tmux
 
 The view adapts to narrow panes: the title shortens and the keys wrap onto extra lines, so every control stays visible.
@@ -270,6 +300,7 @@ A typo such as `sene = "bonsai"` is reported instead of silently ignored.
 | `txoko --work` | open your scene, grown by your real activity | `txoko --work --scene arch` |
 | `txoko --pomodoro M` | a focus session: a new tree blooms as the minutes pass | `txoko --pomodoro 25 --break 5` |
 | `txoko --once` | print the scene once with an info panel (for `.zshrc`) | `txoko --once --work --size 46x18` |
+| `txoko --once --art --frames N` | print N animation frames of the scene alone, for a fetch script | `txoko --once --art --frames 30` |
 | `txoko snap` | save the scene as an SVG picture | `txoko snap -o bonsai.svg --sky night` |
 | `txoko status` | one line for tmux or your prompt | `txoko status --format '{icon} {growth}%'` |
 | `txoko stats` | print growth, today's commits and your streak | `txoko stats` |
@@ -294,6 +325,8 @@ A typo such as `sene = "bonsai"` is reported instead of silently ignored.
 | `--seed N` | another layout: every number is a different tree | `txoko`, `--once`, `snap` |
 | `--work` | grow from your recorded commits and focus | `txoko`, `--once`, `snap` |
 | `--size WxH` | the scene's size in cells | `--once` (34x14), `snap` (60x22) |
+| `--art` | only the scene: no info panel, every line the same width | `--once` |
+| `--frames N` | print N frames of the animation, separated by `\f` (1 to 1000) | `--once` |
 | `--pomodoro M` | a focus session of M minutes | `txoko` |
 | `--break M` | rest M minutes after each session | `--pomodoro` |
 | `-o FILE` | where to save the picture (`-` for stdout) | `snap` |

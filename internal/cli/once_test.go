@@ -90,3 +90,31 @@ func TestSkyFlag(t *testing.T) {
 		t.Errorf("--sky dusk: exit %d %q", code, stderr)
 	}
 }
+
+func TestOnceArtAndFrames(t *testing.T) {
+	_, stdout, _ := run("--once", "--art", "--size", "20x8")
+	if strings.Contains(stdout, "txoko") {
+		t.Errorf("--art should print only the scene:\n%s", stdout)
+	}
+	for _, l := range strings.Split(strings.TrimSuffix(stdout, "\n"), "\n") {
+		if n := len([]rune(l)); n != 20 {
+			t.Errorf("--art lines should all be 20 cells wide, got %d: %q", n, l)
+		}
+	}
+	_, stdout, _ = run("--once", "--art", "--frames", "5", "--season", "winter", "--sky", "night")
+	if n := strings.Count(stdout, "\f"); n != 4 {
+		t.Errorf("--frames 5 should print 5 frames (4 separators), got %d", n+1)
+	}
+	for _, tt := range []struct{ args []string }{
+		{[]string{"--art"}},
+		{[]string{"--frames", "3"}},
+		{[]string{"--once", "--frames", "0"}},
+		{[]string{"--once", "--frames", "1001"}},
+		{[]string{"--once", "--frames", "many"}},
+	} {
+		fakeTUI(t, nil)
+		if code, _, _ := run(tt.args...); code != ExitUsage {
+			t.Errorf("%v: exit %d, want usage error", tt.args, code)
+		}
+	}
+}
