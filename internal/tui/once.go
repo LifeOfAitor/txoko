@@ -34,11 +34,27 @@ type OnceOptions struct {
 	Now     func() time.Time
 	// MoonPhase fixes the moon's phase; nil picks a random one.
 	MoonPhase *float64
+	// Art leaves the info panel out: only the scene, every line exactly
+	// Width cells wide, so another tool (neofetch, fastfetch, a script)
+	// can put its own text to the right.
+	Art bool
+	// Frames prints that many consecutive animation frames instead of a
+	// single still one, separated by FrameSeparator. 0 or 1 prints one.
+	Frames int
 }
 
-// Once draws the scene a single time, with a little info panel to its
-// right, and writes it to w. It's meant for a shell greeting (.zshrc) or a
-// screenshot: no animation, no input, no alternate screen.
+// FrameSeparator sits between frames when Once prints more than one: a
+// form feed, which never appears in a scene, so scripts can split on it.
+const FrameSeparator = "\f"
+
+// MaxFrames caps how many frames Once prints in one go.
+const MaxFrames = 1000
+
+// Once draws the scene and writes it to w: by default a single still
+// frame with a little info panel to its right, for a shell greeting
+// (.zshrc) or a screenshot. No input, no alternate screen. With Frames it
+// prints that many frames of the scene's animation (snow, falling leaves,
+// stars, fireflies), all under the same moon, for a script to play back.
 func Once(w io.Writer, o OnceOptions) error {
 	if o.Width <= 0 || o.Height <= 0 {
 		o.Width, o.Height = OnceWidth, OnceHeight
@@ -47,8 +63,32 @@ func Once(w io.Writer, o OnceOptions) error {
 	if o.Color {
 		theme = DefaultTheme()
 	}
-	f := still(o)
+	if o.MoonPhase == nil {
+		// One moon for every frame, or it would flicker as they play.
+		m := randomMoon()
+		o.MoonPhase = &m
+	}
+	var out strings.Builder
+	for i := range min(max(o.Frames, 1), MaxFrames) {
+		if i > 0 {
+			out.WriteString(FrameSeparator)
+		}
+		out.WriteString(onceFrame(o, theme, i))
+	}
+	_, err := io.WriteString(w, out.String())
+	return err
+}
+
+// onceFrame draws frame number frame of the scene: the art alone, or the
+// art with the info panel beside it.
+func onceFrame(o OnceOptions, theme Theme, frame int) string {
+	f := still(o, frame)
 	art := renderCanvas(f.canvas, theme)
+	if o.Art {
+		// Not trimmed: a fixed width is what lets others line text up
+		// beside it.
+		return strings.Join(art, "\n") + "\n"
+	}
 	info := onceInfo(theme, f.scene, f.season, f.night, clamp01(o.Growth), o.Summary, f.now)
 
 	// Info sits to the right of the scene, centered vertically.
@@ -61,8 +101,7 @@ func Once(w io.Writer, o OnceOptions) error {
 		}
 		out.WriteString("\n")
 	}
-	_, err := io.WriteString(w, trimLines(out.String()))
-	return err
+	return trimLines(out.String())
 }
 
 // stillFrame is a scene drawn once, and what it was drawn for.
@@ -74,9 +113,9 @@ type stillFrame struct {
 	now    time.Time
 }
 
-// still draws a single frame of the scene o asks for: in o's season, or
-// the calendar's; by day or night as asked, or as the clock says.
-func still(o OnceOptions) stillFrame {
+// still draws frame number frame of the scene o asks for: in o's season,
+// or the calendar's; by day or night as asked, or as the clock says.
+func still(o OnceOptions, frame int) stillFrame {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
@@ -104,7 +143,7 @@ func still(o OnceOptions) stillFrame {
 	}
 	f.canvas = canvas.New(o.Width, o.Height)
 	scenes[idx].Draw(f.canvas, o.Seed, scene.State{
-		Growth: clamp01(o.Growth), Night: f.night, Season: f.season, MoonPhase: moon,
+		Growth: clamp01(o.Growth), Frame: frame, Night: f.night, Season: f.season, MoonPhase: moon,
 	})
 	return f
 }

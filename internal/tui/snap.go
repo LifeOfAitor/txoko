@@ -45,7 +45,7 @@ func Snap(w io.Writer, o OnceOptions, p Palette) error {
 	if o.Width <= 0 || o.Height <= 0 {
 		o.Width, o.Height = SnapWidth, SnapHeight
 	}
-	f := still(o)
+	f := still(o, 0)
 	sky := "day"
 	if f.night {
 		sky = "night"

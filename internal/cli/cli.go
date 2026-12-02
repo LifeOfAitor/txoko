@@ -76,6 +76,11 @@ Flags:
                    (neofetch-style, for your .zshrc); full grown unless
                    --growth or --work say otherwise
       --size WxH   scene size for --once (default 34x14)
+      --art        with --once: only the scene, no info panel, every line
+                   the same width (to sit beside neofetch or fastfetch)
+      --frames N   with --once: print N frames of the animation (snow,
+                   leaves, stars) separated by form feeds (\f), to play
+                   back at 10 per second
   -h, --help       show this help
   -v, --version    print version information
 
@@ -160,6 +165,10 @@ func runScene(args []string, stdout, stderr io.Writer) int {
 	}
 	fs.BoolVar(&once, "once", false, "")
 	fs.Var(&size, "size", "")
+	var art bool
+	var frames int
+	fs.BoolVar(&art, "art", false, "")
+	fs.IntVar(&frames, "frames", 1, "")
 
 	if code, done := parse(fs, args, stdout, stderr); done {
 		return code
@@ -190,12 +199,18 @@ func runScene(args []string, stdout, stderr io.Writer) int {
 	}
 	if once {
 		if flagSet(fs, "pomodoro") {
-			return usageError(stderr, "--once prints a single frame, so it can't run a --pomodoro")
+			return usageError(stderr, "--once prints and exits, so it can't run a --pomodoro")
 		}
-		return runOnce(opts, work, flagSet(fs, "growth"), size, stdout, stderr)
+		if frames < 1 || frames > tui.MaxFrames {
+			return usageError(stderr, fmt.Sprintf("--frames takes a number from 1 to %d", tui.MaxFrames))
+		}
+		look := onceLook{size: size, art: art, frames: frames}
+		return runOnce(opts, work, flagSet(fs, "growth"), look, stdout, stderr)
 	}
-	if flagSet(fs, "size") {
-		return usageError(stderr, "--size only applies to --once")
+	for _, name := range []string{"size", "art", "frames"} {
+		if flagSet(fs, name) {
+			return usageError(stderr, "--"+name+" only applies to --once")
+		}
 	}
 	if focus.n > 0 {
 		opts.Focus = time.Duration(focus.n) * time.Minute
@@ -223,12 +238,22 @@ func runScene(args []string, stdout, stderr io.Writer) int {
 	return ExitOK
 }
 
-// runOnce prints the scene a single time. Without --growth or --work the
-// tree is shown fully grown: a greeting should look its best.
-func runOnce(opts tui.Options, work, growthSet bool, size sceneSize, stdout, stderr io.Writer) int {
+// onceLook is how --once draws: the scene's size, whether to leave the
+// info panel out (--art) and how many animation frames to print.
+type onceLook struct {
+	size   sceneSize
+	art    bool
+	frames int
+}
+
+// runOnce prints the scene once, or a run of animation frames. Without
+// --growth or --work the tree is shown fully grown: a greeting should look
+// its best.
+func runOnce(opts tui.Options, work, growthSet bool, look onceLook, stdout, stderr io.Writer) int {
 	o := tui.OnceOptions{
 		Scene: opts.Scene, Season: opts.Season, Sky: opts.Sky, Seed: opts.Seed,
-		Growth: 1, Width: size.w, Height: size.h,
+		Growth: 1, Width: look.size.w, Height: look.size.h,
+		Art: look.art, Frames: look.frames,
 		Color: colorOutput(stdout), Now: now,
 	}
 	if growthSet {

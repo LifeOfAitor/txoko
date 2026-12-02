@@ -105,3 +105,63 @@ func TestOnceSky(t *testing.T) {
 		t.Error("--sky day should make the splash a day scene at midnight")
 	}
 }
+
+func TestOnceArt(t *testing.T) {
+	out := once(t, OnceOptions{Growth: 1, Art: true, Width: 30, Height: 10})
+	if strings.Contains(out, "txoko") || strings.Contains(out, "growth") {
+		t.Errorf("--art should leave the info panel out:\n%s", out)
+	}
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	if len(lines) != 10 {
+		t.Fatalf("a 30x10 scene should print 10 lines, got %d", len(lines))
+	}
+	for _, l := range lines {
+		if n := len([]rune(l)); n != 30 {
+			t.Errorf("every line should be 30 cells wide, so text can sit beside it; got %d: %q", n, l)
+		}
+	}
+	panel := once(t, OnceOptions{Growth: 1, Width: 30, Height: 10})
+	if !strings.HasPrefix(panel, strings.TrimRight(lines[0], " ")) {
+		t.Error("--art should draw the same scene as the default splash")
+	}
+}
+
+func TestOnceFrames(t *testing.T) {
+	// Winter at night: snow falls and stars twinkle, so frames must differ.
+	o := OnceOptions{Growth: 1, Art: true, Season: "winter", Now: midnight, Frames: 12}
+	frames := strings.Split(once(t, o), FrameSeparator)
+	if len(frames) != 12 {
+		t.Fatalf("want 12 frames, got %d", len(frames))
+	}
+	distinct := map[string]bool{}
+	for i, f := range frames {
+		if n := strings.Count(f, "\n"); n != OnceHeight {
+			t.Errorf("frame %d: want %d lines, got %d", i, OnceHeight, n)
+		}
+		distinct[f] = true
+	}
+	if len(distinct) < 2 {
+		t.Error("the frames should animate, but they are all the same")
+	}
+
+	// Frame 0 is the still splash: --frames only adds what comes after it.
+	o.Frames = 1
+	if still := once(t, o); still != frames[0] {
+		t.Errorf("the first frame should match the still splash:\n%s\nvs\n%s", still, frames[0])
+	}
+}
+
+func TestOnceFramesWithPanel(t *testing.T) {
+	frames := strings.Split(once(t, OnceOptions{Growth: 1, Frames: 3}), FrameSeparator)
+	if len(frames) != 3 {
+		t.Fatalf("want 3 frames, got %d", len(frames))
+	}
+	for i, f := range frames {
+		if !strings.Contains(f, "txoko · bonsai") {
+			t.Errorf("frame %d lost its info panel:\n%s", i, f)
+		}
+	}
+	if n := strings.Count(once(t, OnceOptions{Growth: 1, Frames: MaxFrames + 50}), FrameSeparator); n != MaxFrames-1 {
+		t.Errorf("frames should be capped at %d, got %d", MaxFrames, n+1)
+	}
+}
