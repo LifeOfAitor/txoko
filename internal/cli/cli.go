@@ -72,6 +72,8 @@ Flags:
       --work       grow from your recorded activity (commits and focus)
       --pomodoro M focus session of M minutes: the tree blooms as it ends
       --break M    rest M minutes after the session (with --pomodoro)
+      --cycle      with --pomodoro: plant the next tree on its own after
+                   each session and break, until you quit
       --once       print the scene once with a little info panel, then exit
                    (neofetch-style, for your .zshrc); full grown unless
                    --growth or --work say otherwise
@@ -158,6 +160,7 @@ func runScene(args []string, stdout, stderr io.Writer) int {
 	brk := minutes{lo: 0, hi: 120, n: cfg.Pomodoro.Break}
 	fs.Var(&focus, "pomodoro", "")
 	fs.Var(&brk, "break", "")
+	cycle := fs.Bool("cycle", cfg.Pomodoro.Cycle, "")
 	var once bool
 	size := sceneSize{w: tui.OnceWidth, h: tui.OnceHeight}
 	if cfg.Once.Size != "" {
@@ -215,10 +218,13 @@ func runScene(args []string, stdout, stderr io.Writer) int {
 	if focus.n > 0 {
 		opts.Focus = time.Duration(focus.n) * time.Minute
 		opts.Break = time.Duration(brk.n) * time.Minute
+		opts.Cycle = *cycle
 		opts.OnFocusDone = recordFocus
-		opts.OnBreakDone = func() {
-			_ = notifySend("txoko", "Break's over — press enter to plant another tree.")
+		breakOver := "Break's over — press enter to plant another tree."
+		if opts.Cycle {
+			breakOver = "Break's over — a new tree is already growing 🌱"
 		}
+		opts.OnBreakDone = func() { _ = notifySend("txoko", breakOver) }
 	}
 
 	// By default txoko is a visual toy you shape yourself; --work hands the
@@ -331,8 +337,10 @@ func (m *minutes) Set(s string) error {
 func checkPomodoro(fs *flag.FlagSet, work bool) string {
 	switch {
 	case !flagSet(fs, "pomodoro"):
-		if flagSet(fs, "break") {
-			return "--break only works together with --pomodoro"
+		for _, name := range []string{"break", "cycle"} {
+			if flagSet(fs, name) {
+				return "--" + name + " only works together with --pomodoro"
+			}
 		}
 		return ""
 	case work:

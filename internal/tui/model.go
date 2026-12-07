@@ -55,6 +55,9 @@ type Options struct {
 	// Focus starts a pomodoro session of this length: the scene grows from
 	// a seed to full bloom as the minutes pass. Break adds a rest after it.
 	Focus, Break time.Duration
+	// Cycle plants the next tree on its own when a session (and its break)
+	// ends, so sessions follow one another until you quit.
+	Cycle bool
 	// OnFocusDone runs (outside the UI loop) when a session completes, to
 	// record it and notify. OnBreakDone runs when the break is over.
 	OnFocusDone func(length time.Duration) error
@@ -160,7 +163,7 @@ func New(opts Options) Model {
 		m.moonPhase = *opts.MoonPhase
 	}
 	if opts.Focus > 0 {
-		m.pomo = pomodoro{phase: phaseFocus, focus: opts.Focus, brk: opts.Break, left: opts.Focus, last: m.now()}
+		m.pomo = pomodoro{phase: phaseFocus, focus: opts.Focus, brk: opts.Break, cycle: opts.Cycle, left: opts.Focus, last: m.now()}
 		m.growth = 0
 	}
 	return m

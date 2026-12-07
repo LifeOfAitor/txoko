@@ -17,7 +17,7 @@ const (
 	phaseOff   phase = iota // not a pomodoro: manual or --work mode
 	phaseFocus              // the tree grows from seed to bloom
 	phaseBreak              // the tree rests in full bloom
-	phaseDone               // waiting for enter to start another session
+	phaseDone               // waiting for enter to start another session (not with cycle)
 )
 
 // pomodoro is the focus timer. Time is measured with the injected clock, so
@@ -25,6 +25,7 @@ const (
 type pomodoro struct {
 	phase      phase
 	focus, brk time.Duration
+	cycle      bool          // start the next session on its own
 	left       time.Duration // remaining in the current phase
 	last       time.Time     // when the timer last advanced
 	sessions   int           // focus sessions completed in this run
@@ -57,19 +58,26 @@ func (m Model) advance() (Model, tea.Cmd) {
 	}
 
 	if p.phase == phaseBreak {
-		p.phase, p.left = phaseDone, 0
+		var cmd tea.Cmd
 		if done := m.onBreakDone; done != nil {
-			return m, func() tea.Msg { done(); return nil }
+			cmd = func() tea.Msg { done(); return nil }
 		}
-		return m, nil
+		if p.cycle {
+			return m.newSession(), cmd
+		}
+		p.phase, p.left = phaseDone, 0
+		return m, cmd
 	}
 
 	// Focus finished: the tree is in full bloom.
 	p.sessions++
 	length := p.focus
-	if p.brk > 0 {
+	switch {
+	case p.brk > 0:
 		p.phase, p.left = phaseBreak, p.brk
-	} else {
+	case p.cycle:
+		m = m.newSession() // no break: straight on to the next tree
+	default:
 		p.phase, p.left = phaseDone, 0
 	}
 	if done := m.onFocusDone; done != nil {
@@ -138,6 +146,10 @@ func (m Model) pomodoroParts() (status, compact []span, hints [][]span) {
 			{filled, t.Ink[canvas.InkLeaf]},
 			{empty, t.Muted},
 			{" " + clock(p.left), t.Accent},
+		}
+		if p.cycle {
+			// Which session of the run this is.
+			status = append(status, span{fmt.Sprintf("  #%d", p.sessions+1), t.Muted})
 		}
 		hints = [][]span{m.hint("space", "pause"), m.hint("s", "scene"), m.hint("e", "season"), m.hint("n", "night"), quit}
 	case p.phase == phaseBreak:
