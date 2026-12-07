@@ -121,6 +121,83 @@ func TestPomodoroBreakThenAnother(t *testing.T) {
 	}
 }
 
+func newCycle(clock *fakeClock, focus, brk time.Duration, rec *recorder) Model {
+	plain := PlainTheme()
+	return New(Options{
+		Seed: 42, Theme: &plain, Now: clock.now, Focus: focus, Break: brk, Cycle: true, MoonPhase: &testMoon,
+		OnFocusDone: func(d time.Duration) error { rec.focus = append(rec.focus, d); return rec.err },
+		OnBreakDone: func() { rec.breaks++ },
+	})
+}
+
+// TestPomodoroCycles: with Cycle, a new tree is planted on its own after
+// each break, and every session is still recorded (issue #14).
+func TestPomodoroCycles(t *testing.T) {
+	clock := newClock()
+	rec := &recorder{}
+	m := newCycle(clock, 25*time.Minute, 5*time.Minute, rec)
+	m, _ = send(m, size(80, 20))
+	seeds := map[uint64]bool{m.seed: true}
+
+	var cmd tea.Cmd
+	for round := 1; round <= 3; round++ {
+		clock.add(25 * time.Minute)
+		m, cmd = clock.tick(m)
+		m = runCmd(m, cmd)
+		if m.pomo.phase != phaseBreak || len(rec.focus) != round {
+			t.Fatalf("round %d: focus should end in a break and be recorded: phase %d, %d recorded", round, m.pomo.phase, len(rec.focus))
+		}
+		clock.add(5 * time.Minute)
+		m, cmd = clock.tick(m)
+		m = runCmd(m, cmd)
+		if m.pomo.phase != phaseFocus || m.growth != 0 || clock2(m) != "25:00" || rec.breaks != round {
+			t.Fatalf("round %d: after the break a new session should start on its own: phase %d growth %v left %s breaks %d",
+				round, m.pomo.phase, m.growth, clock2(m), rec.breaks)
+		}
+		if seeds[m.seed] {
+			t.Errorf("round %d: every session plants a new tree", round)
+		}
+		seeds[m.seed] = true
+	}
+	if !strings.Contains(m.View().Content, "#4") {
+		t.Errorf("the footer should say which session this is:\n%s", m.View().Content)
+	}
+}
+
+// TestPomodoroCyclesWithoutBreak: with no break, sessions follow straight
+// on from one another.
+func TestPomodoroCyclesWithoutBreak(t *testing.T) {
+	clock := newClock()
+	rec := &recorder{}
+	m := newCycle(clock, 25*time.Minute, 0, rec)
+	m, _ = send(m, size(80, 20))
+	seed := m.seed
+	clock.add(25 * time.Minute)
+	m, cmd := clock.tick(m)
+	m = runCmd(m, cmd)
+	if m.pomo.phase != phaseFocus || m.seed == seed || len(rec.focus) != 1 || m.pomo.sessions != 1 {
+		t.Errorf("phase %d, new seed %v, %d recorded, %d sessions", m.pomo.phase, m.seed != seed, len(rec.focus), m.pomo.sessions)
+	}
+	if strings.Contains(m.View().Content, "enter") {
+		t.Error("a cycling session never asks for enter")
+	}
+}
+
+// TestPomodoroNoCycleByDefault: without Cycle it still waits for enter.
+func TestPomodoroNoCycleByDefault(t *testing.T) {
+	clock := newClock()
+	m := newPomo(clock, 25*time.Minute, 0, &recorder{})
+	m, _ = send(m, size(80, 20))
+	if strings.Contains(m.View().Content, "#1") {
+		t.Error("without cycle there's no session number")
+	}
+	clock.add(25 * time.Minute)
+	m, _ = clock.tick(m)
+	if m.pomo.phase != phaseDone || !strings.Contains(m.View().Content, "enter") {
+		t.Errorf("phase %d: without cycle a session ends and waits", m.pomo.phase)
+	}
+}
+
 func TestPomodoroPauseStopsTheClock(t *testing.T) {
 	clock := newClock()
 	m := newPomo(clock, 50*time.Minute, 0, &recorder{})

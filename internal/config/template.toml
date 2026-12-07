@@ -24,6 +24,9 @@ work = false
 [pomodoro]
 # Minutes of rest after each `txoko --pomodoro` session; 0 for none.
 break = 0
+# Start the next session on its own after each one (and its break), so
+# sessions keep cycling until you quit; false waits for enter.
+cycle = false
 
 [status]
 # What `txoko status` prints. Placeholders:

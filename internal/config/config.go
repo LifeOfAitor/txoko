@@ -28,7 +28,8 @@ type Config struct {
 	} `toml:"once"`
 
 	Pomodoro struct {
-		Break int `toml:"break"`
+		Break int  `toml:"break"`
+		Cycle bool `toml:"cycle"`
 	} `toml:"pomodoro"`
 
 	Status struct {

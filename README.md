@@ -168,9 +168,10 @@ It runs on macOS (launchd) and on Linux with systemd and `xprintidle` (X11).
 ```sh
 txoko --pomodoro 50               # a new tree grows from a seed to full bloom in 50 minutes
 txoko --pomodoro 25 --break 5     # classic pomodoro with a 5-minute rest
+txoko --pomodoro 25 --break 5 --cycle   # keeps cycling: focus, rest, a new tree, until you quit
 ```
 
-<kbd>space</kbd> pauses (paused time doesn't count), and quitting mid-session asks twice so a stray <kbd>q</kbd> never throws away your focus. When the time is up you get a desktop notification and <kbd>enter</kbd> plants another tree. Completed sessions also grow your `--work` tree: 25 minutes of focus count like one commit.
+<kbd>space</kbd> pauses (paused time doesn't count), and quitting mid-session asks twice so a stray <kbd>q</kbd> never throws away your focus. When the time is up you get a desktop notification and <kbd>enter</kbd> plants another tree, or, with `--cycle`, the next tree is planted on its own after the break, and the footer counts the sessions (`#3`). Completed sessions also grow your `--work` tree: 25 minutes of focus count like one commit, so `--cycle` is a good way to grow it on systems where [active time](#count-your-time-at-the-computer) isn't available.
 
 ### A greeting in your shell
 
@@ -283,6 +284,7 @@ work = true
 
 [pomodoro]
 break = 5          # rest after every --pomodoro session
+cycle = true       # plant the next tree on its own (--cycle)
 
 [status]
 format = "{icon} {growth}% · {streak}d"
@@ -329,6 +331,7 @@ A typo such as `sene = "bonsai"` is reported instead of silently ignored.
 | `--frames N` | print N frames of the animation, separated by `\f` (1 to 1000) | `--once` |
 | `--pomodoro M` | a focus session of M minutes | `txoko` |
 | `--break M` | rest M minutes after each session | `--pomodoro` |
+| `--cycle` | start the next session on its own, until you quit | `--pomodoro` |
 | `-o FILE` | where to save the picture (`-` for stdout) | `snap` |
 | `--format F` | the status line's shape | `status` |
 | `--days N` | how far back to import | `import` |

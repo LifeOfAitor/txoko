@@ -42,6 +42,7 @@ func TestPomodoroFlagErrors(t *testing.T) {
 		{[]string{"--pomodoro", "25", "--break", "121"}, "use between 0 and 120 minutes"},
 		{[]string{"--pomodoro", "25", "--break", "five"}, "use whole minutes"},
 		{[]string{"--break", "5"}, "only works together with --pomodoro"},
+		{[]string{"--cycle"}, "--cycle only works together with --pomodoro"},
 		{[]string{"--pomodoro", "25", "--work"}, "can't be combined with --work"},
 		{[]string{"--pomodoro", "25", "--growth", "0.5"}, "can't be combined with --growth"},
 	}
@@ -109,5 +110,43 @@ func TestRecordFocusFailsWithoutStore(t *testing.T) {
 	t.Setenv("TXOKO_DB", "/dev/null/txoko.db")
 	if err := recordFocus(25 * time.Minute); err == nil {
 		t.Error("recordFocus should report a store that can't open")
+	}
+}
+
+// TestPomodoroCycle: --cycle (or cycle = true in the settings) plants the
+// next tree on its own, and the end of a break says so (issue #14).
+func TestPomodoroCycle(t *testing.T) {
+	freshDB(t)
+	var notes []string
+	orig := notifySend
+	notifySend = func(_, msg string) error { notes = append(notes, msg); return nil }
+	t.Cleanup(func() { notifySend = orig })
+
+	calls := fakeTUI(t, nil)
+	if code, _, stderr := run("--pomodoro", "25", "--break", "5", "--cycle"); code != ExitOK {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	o := (*calls)[0]
+	if !o.Cycle {
+		t.Error("--cycle should reach the UI")
+	}
+	o.OnBreakDone()
+	if len(notes) != 1 || !strings.Contains(notes[0], "already growing") || strings.Contains(notes[0], "enter") {
+		t.Errorf("a cycling break shouldn't ask for enter: %q", notes)
+	}
+
+	run("--pomodoro", "25")
+	if (*calls)[1].Cycle {
+		t.Error("no cycle unless asked")
+	}
+
+	withConfig(t, "[pomodoro]\ncycle = true\n")
+	run("--pomodoro", "25")
+	if !(*calls)[2].Cycle {
+		t.Error("cycle = true in the settings turns it on")
+	}
+	run("--pomodoro", "25", "--cycle=false")
+	if (*calls)[3].Cycle {
+		t.Error("--cycle=false overrides the settings")
 	}
 }
