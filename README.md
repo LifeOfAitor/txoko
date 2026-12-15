@@ -50,7 +50,7 @@ That's all you need. Every key is listed at the bottom of the screen; press <kbd
 - 🍅 **Focus sessions** — `txoko --pomodoro 50` plants a seed that reaches full bloom as your session ends.
 - 📈 **Grows with your work** — with `--work`, every commit and focus session makes the tree a little fuller; take a break and it slowly thins out (it never dies).
 - 🖥️ **Everywhere** — a neofetch-style greeting for your shell, a corner of tmux, a line in your status bar, or a picture to share (`txoko snap`).
-- 🎨 **Fits your rice** — only your terminal's 16 colors, so it matches Catppuccin, Gruvbox, Rosé Pine or whatever you run. Every key is always listed on screen.
+- 🎨 **Fits your rice** — only your terminal's 16 colors (plus a real sunrise in the `car` scene), so it matches Catppuccin, Gruvbox, Rosé Pine or whatever you run. Every key is always listed on screen.
 - 🔒 **Local first** — your activity never leaves your machine.
 
 ## Seasons
@@ -75,7 +75,12 @@ Press <kbd>s</kbd> to switch, or start one with `--scene`. They all grow, change
     <td align="center"><img src="docs/images/scene-island.png" alt="A floating island on a summer day, with a tree, grass, roots hanging below, a waterfall pouring off its edge, clouds and birds" width="400"><br><sub>🏝️ <b>island</b> · roots dangle, a waterfall starts to flow, birds come by</sub></td>
     <td align="center"><img src="docs/images/scene-arch.png" alt="A ruined stone wall with an arch on an autumn night: red ivy frames the arch, and through it a young tree with the full moon behind it" width="400"><br><sub>🏛️ <b>arch</b> · ivy and moss take over the stone, the moon framed at night</sub></td>
   </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/images/scene-car.png" alt="A blue car seen from behind on a coastal road in Japan at sunrise: an orange sun over the sea, a torii in the water, a pagoda, mount Fuji and two trees in blossom" width="800"><br><sub><b>car</b> · a drive by the sea in Japan, where your progress is the time of day</sub></td>
+  </tr>
 </table>
+
+In `car` the trees are already grown and the progress moves the sun: it rises at 0%, sets at 50% and leaves the night to the moon. A pomodoro is a whole day.
 
 There's also the flagship **bonsai** and a small **garden**.
 
@@ -121,9 +126,9 @@ txoko --growth 1 --seed 1234             # fully grown, with a layout you like
 | Key | Action |
 |---|---|
 | <kbd>+</kbd> / <kbd>-</kbd> | grow or shrink the tree |
-| <kbd>s</kbd> | switch scene (bonsai, island, arch, garden) |
+| <kbd>s</kbd> | switch scene (bonsai, island, arch, garden, car) |
 | <kbd>e</kbd> | cycle the season: spring → summer → autumn → winter → today's |
-| <kbd>n</kbd> | switch between day and night (until you press it, the sky follows the clock) |
+| <kbd>n</kbd> | switch between day and night (until you press it, the sky follows the clock); in `car`, jump half a day |
 | <kbd>r</kbd> | plant a new tree, under a new moon |
 | <kbd>space</kbd> | pause the animation |
 | <kbd>q</kbd> | quit |
@@ -320,7 +325,7 @@ A typo such as `sene = "bonsai"` is reported instead of silently ignored.
 
 | Flag | What it does | Works with |
 |---|---|---|
-| `--scene S` | `bonsai`, `island`, `arch` or `garden` | `txoko`, `--once`, `snap` |
+| `--scene S` | `bonsai`, `island`, `arch`, `garden` or `car` | `txoko`, `--once`, `snap` |
 | `--season S` | `spring`, `summer`, `autumn` or `winter` (default: today's) | `txoko`, `--once`, `snap` |
 | `--sky S` | `day` or `night` (default: follows the clock) | `txoko`, `--once`, `snap` |
 | `--growth N` | how grown it starts, from `0` to `1` | `txoko`, `--once`, `snap` |
