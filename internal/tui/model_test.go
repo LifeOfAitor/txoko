@@ -72,7 +72,6 @@ func TestViewGolden(t *testing.T) {
 		{"view_too_small", noon, []tea.Msg{size(20, 6)}},
 		{"view_island", noon, []tea.Msg{size(60, 18), key("s")}},
 		{"view_arch", noon, []tea.Msg{size(60, 18), key("s"), key("s")}},
-		{"view_garden", noon, []tea.Msg{size(60, 18), key("s"), key("s"), key("s")}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -180,7 +179,7 @@ func TestReseedChangesGarden(t *testing.T) {
 	before := m.View().Content
 	m, _ = send(m, key("r"))
 	if m.View().Content == before {
-		t.Error("reseeding did not change the garden")
+		t.Error("reseeding did not change the scene")
 	}
 	if a, b := nextSeed(1), nextSeed(1); a != b {
 		t.Error("nextSeed must be deterministic")
@@ -201,9 +200,9 @@ func TestSceneKeyCycles(t *testing.T) {
 
 func TestSceneOption(t *testing.T) {
 	plain := PlainTheme()
-	m := New(Options{Scene: "garden", Theme: &plain})
-	if scenes[m.scene].Name() != "garden" {
-		t.Errorf("scene = %q, want garden", scenes[m.scene].Name())
+	m := New(Options{Scene: "island", Theme: &plain})
+	if scenes[m.scene].Name() != "island" {
+		t.Errorf("scene = %q, want island", scenes[m.scene].Name())
 	}
 	if m := New(Options{Scene: "nope"}); m.scene != 0 {
 		t.Error("unknown scene should fall back to the default")
@@ -287,8 +286,8 @@ func TestClamp01(t *testing.T) {
 
 func TestRenderCanvasGroupsRuns(t *testing.T) {
 	c := canvas.New(5, 1)
-	c.Set(0, 0, 'a', canvas.InkStem)
-	c.Set(1, 0, 'b', canvas.InkStem)
+	c.Set(0, 0, 'a', canvas.InkGrass)
+	c.Set(1, 0, 'b', canvas.InkGrass)
 	c.Set(3, 0, 'c', canvas.InkStar)
 
 	got := renderCanvas(c, PlainTheme())[0]

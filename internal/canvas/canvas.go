@@ -15,13 +15,8 @@ const (
 	InkNone Ink = iota
 	InkSoil
 	InkGrass
-	InkStem
 	InkLeaf
-	InkBud
-	InkPetalPink
-	InkPetalRed
 	InkPetalYellow
-	InkCenter
 	InkStar
 	InkMoon
 	InkSun

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/LifeOfAitor/txoko/internal/tui"
 )
 
 // withConfig points txoko at a settings file with the given body.
@@ -24,7 +26,7 @@ func withConfig(t *testing.T, body string) string {
 func TestConfigProvidesDefaults(t *testing.T) {
 	freshDB(t)
 	withConfig(t, `
-scene = "garden"
+scene = "island"
 season = "winter"
 seed = 9
 work = true
@@ -36,7 +38,7 @@ break = 10
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	o := (*calls)[0]
-	if o.Scene != "garden" || o.Season != "winter" || o.Seed != 9 || o.Source == nil {
+	if o.Scene != "island" || o.Season != "winter" || o.Seed != 9 || o.Source == nil {
 		t.Errorf("config not applied: %+v", o)
 	}
 
@@ -49,7 +51,7 @@ break = 10
 
 func TestFlagsBeatConfig(t *testing.T) {
 	freshDB(t)
-	withConfig(t, "scene = \"garden\"\nwork = true\n")
+	withConfig(t, "scene = \"island\"\nwork = true\n")
 	calls := fakeTUI(t, nil)
 	run("--scene", "bonsai", "--work=false")
 	if o := (*calls)[0]; o.Scene != "bonsai" || o.Source != nil {
@@ -135,5 +137,37 @@ func TestConfigCommand(t *testing.T) {
 	t.Setenv("TXOKO_CONFIG", "/dev/null/config.toml")
 	if code, _, _ := run("config", "init"); code != ExitError {
 		t.Error("init into an impossible folder should fail")
+	}
+}
+
+// TestRemovedScene: settings that still ask for the garden open the
+// default scene, and `txoko config` says why.
+func TestRemovedScene(t *testing.T) {
+	freshDB(t)
+	withConfig(t, "scene = \"garden\"\n")
+	calls := fakeTUI(t, nil)
+	if code, _, stderr := run(); code != ExitOK || (*calls)[0].Scene != "" {
+		t.Errorf("exit %d, scene %+v: %s", code, *calls, stderr)
+	}
+	if code, stdout, _ := run("config"); code != ExitOK || !strings.Contains(stdout, "garden scene is gone") {
+		t.Errorf("exit %d: %s", code, stdout)
+	}
+	if code, _, stderr := run("--scene", "garden"); code != ExitUsage || !strings.Contains(stderr, "unknown scene") {
+		t.Errorf("asking for it by hand is a mistake: exit %d, %s", code, stderr)
+	}
+}
+
+// TestTemplateListsEveryScene, so the settings file doesn't fall behind.
+func TestTemplateListsEveryScene(t *testing.T) {
+	path := withConfig(t, "")
+	run("config", "init")
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range tui.SceneNames() {
+		if !strings.Contains(string(body), `"`+name+`"`) {
+			t.Errorf("the template doesn't mention %q", name)
+		}
 	}
 }

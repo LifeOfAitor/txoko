@@ -84,7 +84,7 @@ func TestOnceSizeAndDefaults(t *testing.T) {
 	if err := Once(&b, OnceOptions{Growth: 1}); err != nil || b.Len() == 0 {
 		t.Errorf("zero options should still draw: %v", err)
 	}
-	if !strings.Contains(once(t, OnceOptions{Growth: 1, Scene: "garden"}), "· garden ·") {
+	if !strings.Contains(once(t, OnceOptions{Growth: 1, Scene: "island"}), "· island ·") {
 		t.Error("scene option ignored")
 	}
 }

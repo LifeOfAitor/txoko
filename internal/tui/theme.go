@@ -34,13 +34,8 @@ func DefaultTheme() Theme {
 	var t Theme
 	t.Ink[canvas.InkSoil] = fg(lipgloss.Yellow)
 	t.Ink[canvas.InkGrass] = fg(lipgloss.Green)
-	t.Ink[canvas.InkStem] = fg(lipgloss.Green)
 	t.Ink[canvas.InkLeaf] = fg(lipgloss.BrightGreen).Bold(true)
-	t.Ink[canvas.InkBud] = fg(lipgloss.BrightGreen)
-	t.Ink[canvas.InkPetalPink] = fg(lipgloss.BrightMagenta)
-	t.Ink[canvas.InkPetalRed] = fg(lipgloss.BrightRed)
 	t.Ink[canvas.InkPetalYellow] = fg(lipgloss.Yellow)
-	t.Ink[canvas.InkCenter] = fg(lipgloss.BrightYellow).Bold(true)
 	t.Ink[canvas.InkStar] = fg(lipgloss.White)
 	t.Ink[canvas.InkMoon] = fg(lipgloss.BrightYellow).Bold(true)
 	t.Ink[canvas.InkSun] = fg(lipgloss.BrightYellow)
