@@ -65,6 +65,11 @@ func DefaultTheme() Theme {
 	t.Ink[canvas.InkRockDim] = fg(lipgloss.BrightBlack)
 	t.Ink[canvas.InkWater] = fg(lipgloss.Cyan).Bold(true)
 	t.Ink[canvas.InkWaterDim] = fg(lipgloss.Cyan).Faint(true)
+	t.Ink[canvas.InkCar] = fg(lipgloss.BrightBlue).Bold(true)
+	t.Ink[canvas.InkCarDim] = fg(lipgloss.Blue).Faint(true)
+	t.Ink[canvas.InkTailLight] = fg(lipgloss.BrightRed).Bold(true)
+	t.Ink[canvas.InkRoof] = fg(lipgloss.Red)
+	t.Ink[canvas.InkLamp] = fg(lipgloss.Yellow)
 
 	t.Border = fg(lipgloss.BrightBlack)
 	t.Title = fg(lipgloss.Green).Bold(true)

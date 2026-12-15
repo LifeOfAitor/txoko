@@ -46,6 +46,11 @@ const (
 	InkRockDim    // stone texture
 	InkWater      // falling water
 	InkWaterDim   // spray and mist
+	InkCar        // the car's paint
+	InkCarDim     // its glass frame and wing
+	InkTailLight  // its lights
+	InkRoof       // roof tiles
+	InkLamp       // warm artificial light: street lamps and windows
 
 	// InkCount is the number of inks. Keep it last.
 	InkCount
