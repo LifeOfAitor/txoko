@@ -39,3 +39,25 @@ func TestOnceSkyMovesTheSun(t *testing.T) {
 		}
 	}
 }
+
+// TestWorkMovesTheSunToday: with your activity, trees show your last weeks
+// and the sun what you've done today, also when switching between them.
+func TestWorkMovesTheSunToday(t *testing.T) {
+	s := progress.Summary{Growth: 0.8, Day: 0.25, Recent: 3}
+	plain := PlainTheme()
+	m := New(Options{Scene: "car", Now: noon, Theme: &plain, Source: func() (progress.Summary, error) { return s, nil }})
+	m, _ = send(m, size(90, 24), summaryMsg{summary: s})
+	if m.target != 0.25 {
+		t.Errorf("the car heads for %v, want today's 0.25", m.target)
+	}
+	for range scenes {
+		m, _ = send(m, key("s"))
+		want := 0.8
+		if scenes[m.scene].Name() == "car" {
+			want = 0.25
+		}
+		if m.growth != want || m.target != want {
+			t.Errorf("%s shows %v and heads for %v, want %v", scenes[m.scene].Name(), m.growth, m.target, want)
+		}
+	}
+}

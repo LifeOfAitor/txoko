@@ -80,7 +80,7 @@ Press <kbd>s</kbd> to switch, or start one with `--scene`. They all grow, change
   </tr>
 </table>
 
-In `car` the trees are already grown and the progress moves the sun: it rises at 0%, sets at 50% and leaves the night to the moon. A pomodoro is a whole day.
+In `car` the trees are already grown and the progress moves the sun: it rises at 0%, sets at 50% and leaves the night to the moon. A pomodoro is a whole day. With `--work` the sun follows what you've done today instead of your last weeks: it rises again every morning, and 8 points (8 hours at the computer, or fewer with commits and focus sessions) take you to the end of the night.
 
 And there's the flagship **bonsai**.
 

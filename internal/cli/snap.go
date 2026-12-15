@@ -59,7 +59,7 @@ func runSnap(args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return fail(stderr, err)
 		}
-		o.Growth = s.Growth
+		o.Growth = tui.WorkGrowth(opts.Scene, s)
 	}
 
 	var svg bytes.Buffer

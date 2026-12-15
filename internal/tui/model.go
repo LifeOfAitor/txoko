@@ -252,7 +252,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.loaded, m.loadErr = true, msg.err
 		if msg.err == nil {
 			m.summary = msg.summary
-			m.target = clamp01(msg.summary.Growth)
+			m.target = WorkGrowth(scenes[m.scene].Name(), msg.summary)
 		}
 		return m, m.scheduleLoad()
 
@@ -307,6 +307,11 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 	case "s":
 		m.scene = (m.scene + 1) % len(scenes)
+		if m.live() && m.loaded {
+			// Straight there: easing would make the sun race across the sky.
+			m.target = WorkGrowth(scenes[m.scene].Name(), m.summary)
+			m.growth = m.target
+		}
 	case "r":
 		m.seed = nextSeed(m.seed)
 		m.moonPhase = randomMoon()
@@ -346,6 +351,17 @@ func (m Model) nextSeason() Model {
 		}
 	}
 	return m
+}
+
+// WorkGrowth is how grown your activity makes a scene. Trees show your last
+// weeks; where growth is the time of day, it's what you've done today.
+func WorkGrowth(sceneName string, s progress.Summary) float64 {
+	if i, ok := sceneIndex(sceneName); ok {
+		if _, ok := scenes[i].(scene.Daylight); ok {
+			return clamp01(s.Day)
+		}
+	}
+	return clamp01(s.Growth)
 }
 
 // halfDayLater is the growth at which a scene with its own daylight shows

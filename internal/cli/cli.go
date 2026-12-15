@@ -275,7 +275,7 @@ func runOnce(opts tui.Options, work, growthSet bool, look onceLook, stdout, stde
 		if err != nil {
 			return fail(stderr, err)
 		}
-		o.Summary, o.Growth = &s, s.Growth
+		o.Summary, o.Growth = &s, tui.WorkGrowth(opts.Scene, s)
 	}
 	if err := tui.Once(stdout, o); err != nil {
 		return fail(stderr, err)

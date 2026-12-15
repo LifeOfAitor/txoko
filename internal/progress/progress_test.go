@@ -183,3 +183,26 @@ func TestClock(t *testing.T) {
 		}
 	}
 }
+
+// TestDay: only today's work counts towards the day, whatever its kind, and
+// it never goes past a full one.
+func TestDay(t *testing.T) {
+	at := func(kind store.Kind, at time.Time, amount float64) store.Event {
+		return store.Event{Kind: kind, Repo: "r", Ref: string(kind) + at.String(), At: at, Amount: amount}
+	}
+	events := []store.Event{
+		at(store.KindCommit, daysAgo(0, 9), 1),
+		at(store.KindFocus, daysAgo(0, 10), 50),
+		at(store.KindActive, daysAgo(0, 11), 60),
+		at(store.KindCommit, daysAgo(1, 9), 1), // yesterday's
+	}
+	if day := Compute(events, now).Day; math.Abs(day-4/DayGoal) > 1e-9 {
+		t.Errorf("1 commit, 50 min of focus and an hour active are 4 points: Day = %v", day)
+	}
+	if day := Compute([]store.Event{at(store.KindActive, daysAgo(0, 9), 6000)}, now).Day; day != 1 {
+		t.Errorf("a day ends at 1, got %v", day)
+	}
+	if day := Compute(events[3:], now).Day; day != 0 {
+		t.Errorf("every day starts over, got %v", day)
+	}
+}
