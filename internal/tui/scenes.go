@@ -4,6 +4,7 @@ import (
 	"github.com/LifeOfAitor/txoko/internal/scene"
 	"github.com/LifeOfAitor/txoko/internal/scene/arch"
 	"github.com/LifeOfAitor/txoko/internal/scene/bonsai"
+	"github.com/LifeOfAitor/txoko/internal/scene/car"
 	"github.com/LifeOfAitor/txoko/internal/scene/garden"
 	"github.com/LifeOfAitor/txoko/internal/scene/island"
 )
@@ -14,6 +15,7 @@ var scenes = []scene.Scene{
 	island.Scene{},
 	arch.Scene{},
 	garden.Scene{},
+	car.Scene{},
 }
 
 // SceneNames returns the names of all scenes, default first.
