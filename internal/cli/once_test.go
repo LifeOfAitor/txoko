@@ -1,10 +1,13 @@
 package cli
 
 import (
+	"context"
 	"io"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/LifeOfAitor/txoko/internal/store"
 )
 
 func TestOnceFlag(t *testing.T) {
@@ -116,5 +119,31 @@ func TestOnceArtAndFrames(t *testing.T) {
 		if code, _, _ := run(tt.args...); code != ExitUsage {
 			t.Errorf("%v: exit %d, want usage error", tt.args, code)
 		}
+	}
+}
+
+// TestWorkInTheCarScene: --once and snap show today's work there, so with
+// nothing done yet it's dawn, however good the last weeks were.
+func TestWorkInTheCarScene(t *testing.T) {
+	freshDB(t)
+	st, err := openStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 60 {
+		e := store.Event{Kind: store.KindCommit, Repo: "r", Ref: string(rune('A' + i)), At: now().AddDate(0, 0, -2)}
+		if _, err := st.Add(context.Background(), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = st.Close()
+	if _, out, _ := run("--once", "--work", "--scene", "car"); !strings.Contains(out, "· day") || !strings.Contains(out, "0%") {
+		t.Errorf("it should be dawn:\n%s", out)
+	}
+	if _, out, _ := run("snap", "-o", "-", "--work", "--scene", "car"); !strings.Contains(out, "· day") {
+		t.Error("the picture should show the dawn too")
+	}
+	if _, out, _ := run("--once", "--work", "--scene", "bonsai"); strings.Contains(out, " 0%") {
+		t.Errorf("the bonsai shows the last weeks:\n%s", out)
 	}
 }

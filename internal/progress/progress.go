@@ -36,11 +36,16 @@ const (
 	// ActiveMinutesPerPoint makes an hour at the computer worth one commit:
 	// a working day keeps the tree healthy, without outweighing commits.
 	ActiveMinutesPerPoint = 60.0
+
+	// DayGoal is how many points make a full day: eight hours at the
+	// computer, or fewer with commits and focus sessions in between.
+	DayGoal = 8.0
 )
 
 // Summary is what the UI shows.
 type Summary struct {
-	Growth      float64 // 0..1
+	Growth      float64 // 0..1, from the last weeks
+	Day         float64 // 0..1, how much of DayGoal is done since local midnight
 	Today       int     // commits since local midnight
 	FocusToday  int     // minutes of completed focus since local midnight
 	ActiveToday int     // minutes at the computer since local midnight
@@ -85,6 +90,7 @@ func Compute(events []store.Event, now time.Time) Summary {
 		if d != today {
 			continue
 		}
+		s.Day += points(e) / DayGoal
 		switch e.Kind {
 		case store.KindFocus:
 			s.FocusToday += int(math.Round(e.Amount))
@@ -96,6 +102,7 @@ func Compute(events []store.Event, now time.Time) Summary {
 	}
 
 	s.Growth = 1 - math.Exp(-total/Scale)
+	s.Day = min(1, s.Day)
 
 	// A streak is still alive today even before today's first commit.
 	day := today
