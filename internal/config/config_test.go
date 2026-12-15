@@ -26,7 +26,7 @@ func TestMissingFileMeansNoSettings(t *testing.T) {
 
 func TestLoad(t *testing.T) {
 	c, err := Load(write(t, `
-scene = "garden"
+scene = "island"
 season = "winter"
 seed = 7
 work = true
@@ -41,7 +41,7 @@ format = "{icon}"
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Scene != "garden" || c.Season != "winter" || c.Seed != 7 || !c.Work ||
+	if c.Scene != "island" || c.Season != "winter" || c.Seed != 7 || !c.Work ||
 		c.Once.Size != "40x16" || !c.Once.Work || c.Pomodoro.Break != 10 || c.Status.Format != "{icon}" {
 		t.Errorf("Load = %+v", c)
 	}

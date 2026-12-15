@@ -28,9 +28,9 @@ func TestNewNegativeSize(t *testing.T) {
 
 func TestSetAndAt(t *testing.T) {
 	c := New(4, 3)
-	c.Set(1, 2, '@', InkCenter)
+	c.Set(1, 2, '@', InkPetalYellow)
 
-	if got := c.At(1, 2); got != (Cell{Rune: '@', Ink: InkCenter}) {
+	if got := c.At(1, 2); got != (Cell{Rune: '@', Ink: InkPetalYellow}) {
 		t.Errorf("At(1,2) = %+v", got)
 	}
 	if c.IsEmpty(1, 2) {
@@ -41,7 +41,7 @@ func TestSetAndAt(t *testing.T) {
 func TestOutOfBoundsIsSafe(t *testing.T) {
 	c := New(2, 2)
 	for _, p := range [][2]int{{-1, 0}, {0, -1}, {2, 0}, {0, 2}, {99, 99}} {
-		c.Set(p[0], p[1], 'x', InkStem) // must not panic
+		c.Set(p[0], p[1], 'x', InkGrass) // must not panic
 		if c.In(p[0], p[1]) {
 			t.Errorf("In(%d,%d) = true", p[0], p[1])
 		}
@@ -51,7 +51,7 @@ func TestOutOfBoundsIsSafe(t *testing.T) {
 		if c.IsEmpty(p[0], p[1]) {
 			t.Errorf("IsEmpty(%d,%d) = true out of bounds", p[0], p[1])
 		}
-		if c.SetIfEmpty(p[0], p[1], 'x', InkStem) {
+		if c.SetIfEmpty(p[0], p[1], 'x', InkGrass) {
 			t.Errorf("SetIfEmpty(%d,%d) wrote out of bounds", p[0], p[1])
 		}
 	}
@@ -75,7 +75,7 @@ func TestSetIfEmpty(t *testing.T) {
 
 func TestClear(t *testing.T) {
 	c := New(2, 2)
-	c.Set(0, 0, 'x', InkStem)
+	c.Set(0, 0, 'x', InkGrass)
 	c.Clear()
 	if !c.IsEmpty(0, 0) {
 		t.Error("Clear did not blank the canvas")
@@ -94,7 +94,7 @@ func TestRow(t *testing.T) {
 func TestString(t *testing.T) {
 	c := New(4, 3)
 	c.Set(0, 0, 'a', InkNone)
-	c.Set(2, 1, '✿', InkPetalPink)
+	c.Set(2, 1, '✿', InkBlossom)
 	want := "a\n  ✿\n\n"
 	if got := c.String(); got != want {
 		t.Errorf("String() = %q, want %q", got, want)
@@ -121,7 +121,7 @@ func TestShade(t *testing.T) {
 
 func TestResize(t *testing.T) {
 	c := New(2, 2)
-	c.Set(0, 0, 'x', InkStem)
+	c.Set(0, 0, 'x', InkGrass)
 	c.Resize(2, 2) // same size: untouched
 	if c.At(0, 0).Rune != 'x' {
 		t.Error("resizing to the same size should keep the content")

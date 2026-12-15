@@ -82,7 +82,7 @@ Press <kbd>s</kbd> to switch, or start one with `--scene`. They all grow, change
 
 In `car` the trees are already grown and the progress moves the sun: it rises at 0%, sets at 50% and leaves the night to the moon. A pomodoro is a whole day.
 
-There's also the flagship **bonsai** and a small **garden**.
+And there's the flagship **bonsai**.
 
 <sub>Screenshots use the Catppuccin Frappé theme; txoko takes its colors from yours.</sub>
 
@@ -126,7 +126,7 @@ txoko --growth 1 --seed 1234             # fully grown, with a layout you like
 | Key | Action |
 |---|---|
 | <kbd>+</kbd> / <kbd>-</kbd> | grow or shrink the tree |
-| <kbd>s</kbd> | switch scene (bonsai, island, arch, garden, car) |
+| <kbd>s</kbd> | switch scene (bonsai, island, arch, car) |
 | <kbd>e</kbd> | cycle the season: spring → summer → autumn → winter → today's |
 | <kbd>n</kbd> | switch between day and night (until you press it, the sky follows the clock); in `car`, jump half a day |
 | <kbd>r</kbd> | plant a new tree, under a new moon |
@@ -325,7 +325,7 @@ A typo such as `sene = "bonsai"` is reported instead of silently ignored.
 
 | Flag | What it does | Works with |
 |---|---|---|
-| `--scene S` | `bonsai`, `island`, `arch`, `garden` or `car` | `txoko`, `--once`, `snap` |
+| `--scene S` | `bonsai`, `island`, `arch` or `car` | `txoko`, `--once`, `snap` |
 | `--season S` | `spring`, `summer`, `autumn` or `winter` (default: today's) | `txoko`, `--once`, `snap` |
 | `--sky S` | `day` or `night` (default: follows the clock) | `txoko`, `--once`, `snap` |
 | `--growth N` | how grown it starts, from `0` to `1` | `txoko`, `--once`, `snap` |

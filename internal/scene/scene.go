@@ -23,7 +23,7 @@ type State struct {
 	MoonPhase float64
 }
 
-// Scene is a drawable theme such as the bonsai or the garden.
+// Scene is a drawable theme such as the bonsai or the island.
 type Scene interface {
 	// Name is the short identifier used in flags and the UI, e.g. "bonsai".
 	Name() string

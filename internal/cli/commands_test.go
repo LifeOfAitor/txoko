@@ -78,7 +78,7 @@ func TestWorkModeUsesRealActivity(t *testing.T) {
 }
 
 func TestManualIsTheDefault(t *testing.T) {
-	for _, args := range [][]string{nil, {"--growth", "0.3"}, {"--scene", "garden"}} {
+	for _, args := range [][]string{nil, {"--growth", "0.3"}, {"--scene", "island"}} {
 		calls := fakeTUI(t, nil)
 		run(args...)
 		if (*calls)[0].Source != nil {

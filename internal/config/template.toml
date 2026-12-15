@@ -1,7 +1,7 @@
 # txoko settings. Every one of them has a command-line flag, and flags always
 # win over what's written here. Delete a line to go back to the default.
 
-# Scene to show: "bonsai" or "garden".
+# Scene to show: "bonsai", "island", "arch" or "car".
 scene = "bonsai"
 
 # Pin a season: "spring", "summer", "autumn" or "winter".
