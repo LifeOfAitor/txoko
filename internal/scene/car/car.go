@@ -1,4 +1,4 @@
-// Package car draws a road by the sea, seen from behind a blue car. The
+// Package car draws a road by the sea in Japan, seen from behind a blue car. The
 // landscape stays still and calm: only the center line, the car and the
 // water move a little. Growth is the time of day: the sun crosses the sky
 // in its first half and the moon in the second, when the street lamps and
@@ -53,22 +53,21 @@ func Draw(c *canvas.Canvas, seed uint64, s scene.State) {
 	nature.DrawWeather(c, seed, c.Height()-1, l.leaves, 1, s.Frame, s.Season)
 }
 
-// dim puts the night's shadow over everything that has no light of its own
-// and isn't lit by the street lamp. Leaves right under it turn warm.
+// dim puts the night's shadow over everything that has no light of its
+// own. Leaves close to the street lamp turn warm instead.
 func dim(c *canvas.Canvas, p picture) {
 	for y := range c.Height() {
 		for x, cell := range c.Row(y) {
 			switch cell.Ink {
-			case canvas.InkMoon, canvas.InkMoonDark, canvas.InkStar, canvas.InkStarDim, canvas.InkLamp, canvas.InkTailLight:
+			case canvas.InkMoon, canvas.InkMoonDark, canvas.InkStar, canvas.InkStarDim, canvas.InkLamp, canvas.InkTailLight, canvas.InkCar:
 				continue
 			}
-			light := litByLamp(p.x(x*canvas.DotsPerCol), p.y(y*canvas.DotsPerRow))
-			switch isLeaf := cell.Rune < 0x2800 && cell.Ink != canvas.InkWood && cell.Ink != canvas.InkWoodDim; {
-			case light == 0:
-				c.Shade(x, y)
-			case light > 0.25 && isLeaf && cell.Rune != ' ':
+			isLeaf := cell.Rune > ' ' && cell.Rune < 0x2800 && cell.Ink != canvas.InkWood && cell.Ink != canvas.InkWoodDim
+			if isLeaf && litByLamp(p.x(x*canvas.DotsPerCol), p.y(y*canvas.DotsPerRow)) {
 				c.Set(x, y, cell.Rune, canvas.InkLamp)
+				continue
 			}
+			c.Shade(x, y)
 		}
 	}
 }
@@ -81,11 +80,10 @@ type landscape struct {
 	leaves  []nature.Mark
 }
 
-// Growth moves the sun in small steps, and the clouds and the waves drift
-// slowly, so the same landscape serves many frames.
+// Growth moves the sun in small steps and the waves drift slowly, so the same landscape serves many frames.
 const (
 	skySteps   = 500 // positions of the sun and the moon
-	driftEvery = 30  // frames between steps of the clouds and the waves
+	driftEvery = 30  // frames between steps of the waves
 )
 
 type landscapeKey struct {
@@ -123,7 +121,7 @@ func newLandscape(k landscapeKey) *landscape {
 	l := &landscape{picture: p, sky: newSky(p, float64(k.step)/skySteps, k.phase)}
 	trees := treesFor(k.seed)
 
-	l.sky.paint(p, k.seed, k.drift)
+	l.sky.paint(p, k.seed)
 	paintMountains(p, k.seed, l.sky, k.season)
 	paintSea(p, k.seed, l.sky, k.drift)
 	paintVillage(p, l.sky, k.season)

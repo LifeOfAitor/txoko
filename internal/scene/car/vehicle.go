@@ -6,10 +6,9 @@ import (
 	"github.com/LifeOfAitor/txoko/internal/canvas"
 )
 
-// The car, seen from behind. It's drawn around its middle, with v going up
-// from the ground.
+// The car, seen from behind, on the left lane: we're in Japan.
 const (
-	carX     = 124.0
+	carX     = 80.0
 	carY     = 112.0
 	carHalf  = 19.0
 	carTall  = 33.0

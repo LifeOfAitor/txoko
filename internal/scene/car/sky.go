@@ -26,11 +26,11 @@ func newSky(p picture, growth, phase float64) sky {
 	s := sky{night: isNight(growth), phase: phase}
 	var angle float64 // along the arc: 0 rises on the left, π sets on the right
 	if s.night {
-		// The night ends with the moon still up, clear of the mountains.
-		angle = math.Pi * (0.08 + 0.64*(growth*2-1))
+		// The night ends with the moon still up, close to setting.
+		angle = math.Pi * (0.08 + 0.78*(growth*2-1))
 		s.lamps = true
 	} else {
-		angle = math.Pi * (0.04 + 0.92*growth*2)
+		angle = math.Pi * (0.06 + 0.86*growth*2)
 		s.lamps = growth < 0.02 || growth > 0.46
 	}
 	s.high = math.Sin(angle)
@@ -42,21 +42,38 @@ func newSky(p picture, growth, phase float64) sky {
 }
 
 // low reports whether the sun is close to the horizon: dawn or dusk.
-func (s sky) low() bool { return !s.night && s.high < 0.45 }
+func (s sky) low() bool { return !s.night && s.high < 0.7 }
 
-func (s sky) paint(p picture, seed uint64, drift int) {
+// sunInk is the color of the sun at height y. It's white-yellow when high,
+// golden lower down, and orange with a violet lower edge near the horizon,
+// because the light crosses more air and loses its blue.
+func (s sky) sunInk(y float64) canvas.Ink {
+	switch {
+	case s.high > 0.92:
+		return canvas.InkSun
+	case !s.low():
+		return canvas.InkSunGold
+	case y > s.y+discRadius*(1.6*s.high-0.4):
+		return canvas.InkSunViolet
+	}
+	return canvas.InkSunOrange
+}
+
+func (s sky) paint(p picture, seed uint64) {
 	if s.night {
 		paintStars(p, seed)
 		s.paintMoon(p)
 		return
 	}
+	if s.low() {
+		s.paintTwilight(p, seed)
+	}
 	p.paint(s.x-discRadius, s.x+discRadius, s.y-discRadius, s.y+discRadius, func(d spot) canvas.Ink {
 		if _, ok := inside(d.x, d.y, s.x, s.y, discRadius, discRadius); ok {
-			return canvas.InkSun
+			return s.sunInk(d.y)
 		}
 		return leave
 	})
-	s.paintClouds(p, drift)
 }
 
 func paintStars(p picture, seed uint64) {
@@ -93,35 +110,21 @@ func (s sky) paintMoon(p picture) {
 	})
 }
 
-// paintClouds lets three clouds drift by, pink when the sun is low. They
-// pass behind the sun: it marks the progress, so it's always in view.
-func (s sky) paintClouds(p picture, drift int) {
-	ink := canvas.InkCloud
-	if s.low() {
-		ink = canvas.InkBlossom
-	}
-	span := p.right() - p.left() + 60
-	for _, c := range [][3]float64{{100, 12, 1}, {160, 22, 0.8}, {24, 14, 0.6}} {
-		x := p.left() - 30 + math.Mod(c[0]+float64(drift)/p.scale, span)
-		y, size := c[1], c[2]
-		p.paint(x-20*size, x+20*size, y-15*size, y+4*size, func(d spot) canvas.Ink {
-			if _, sun := inside(d.x, d.y, s.x, s.y, discRadius+2, discRadius+2); sun {
-				return leave
-			}
-			depth := 0.0
-			for _, puff := range [][3]float64{{-11, 0, 8}, {0, -3, 11}, {11, 0, 8}} {
-				r := puff[2] * size
-				if in, ok := inside(d.x, d.y, x+puff[0]*size, y+puff[1]*size, r, r*0.62); ok {
-					depth = max(depth, in)
-				}
-			}
-			switch {
-			case depth == 0 || d.y > y+3*size:
-				return leave
-			case depth < 0.25:
-				return ink // the outline
-			}
-			return d.shade(0.12+0.4*max(0, (y+3*size-d.y)/(12*size)), ink)
-		})
-	}
+// paintTwilight colors the sky around a low sun with a few long streaks:
+// orange close to the horizon and violet higher up.
+func (s sky) paintTwilight(p picture, seed uint64) {
+	p.paint(p.left(), p.right(), horizon-40, horizon, func(d spot) canvas.Ink {
+		if d.py%4 != 1 {
+			return leave
+		}
+		up := (horizon - d.y) / 40
+		strength := (1 - math.Abs(d.x-s.x)/130) * (1 - 0.6*up) * (1 - s.high)
+		if wave1D(d.x*0.05, seed+uint64(d.py)) > strength*0.75 {
+			return leave
+		}
+		if up < 0.45 {
+			return canvas.InkSunOrange
+		}
+		return canvas.InkSunViolet
+	})
 }

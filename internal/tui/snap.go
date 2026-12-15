@@ -119,7 +119,10 @@ func cellStyle(t Theme, p Palette, cell canvas.Cell) (fill, weight, opacity stri
 	style := t.Ink[cell.Ink]
 	if c, ok := ansiIndex(style.GetForeground()); ok {
 		fill = p.ANSI[c]
+	} else if c, ok := style.GetForeground().(color.RGBA); ok {
+		fill = fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) // a real color, not one of the palette's
 	}
+
 	bold, faint := style.GetBold(), style.GetFaint()
 	if cell.Shadow {
 		bold, faint = false, true

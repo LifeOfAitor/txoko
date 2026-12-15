@@ -39,8 +39,8 @@ func newPicture(cols, rows int) picture {
 	w, h := float64(p.dots.Width()), float64(p.dots.Height())
 	fits := h / sheetH // the whole height always shows, sky included
 	p.scale = min(max(min(w/sheetW, fits), min(minScale, fits)), maxScale)
-	// A narrow canvas looks a little to the right, where the car is.
-	p.center = sheetW/2 + 12*min(1, max(0, (sheetW-w/p.scale)/76))
+	// A narrow canvas looks a little to the left, where the car is.
+	p.center = sheetW/2 - 8*min(1, max(0, (sheetW-w/p.scale)/76))
 	return p
 }
 

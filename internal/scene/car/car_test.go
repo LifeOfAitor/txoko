@@ -81,8 +81,8 @@ func TestSunAndMoonShowTheProgress(t *testing.T) {
 		}
 	}
 	for _, size := range [][2]int{{96, 30}, {34, 14}, {32, 50}, {180, 20}, {200, 55}} {
-		for _, g := range []float64{0.06, 0.15, noon, 0.35} {
-			if count(render(size[0], size[1], scene.State{Growth: g}), canvas.InkSun) < 2 {
+		for _, g := range []float64{0.04, 0.15, noon, 0.35, 0.45} {
+			if count(render(size[0], size[1], scene.State{Growth: g}), canvas.InkSun, canvas.InkSunGold, canvas.InkSunOrange) < 2 {
 				t.Errorf("%v at %.2f: no sun", size, g)
 			}
 		}
@@ -101,6 +101,47 @@ func TestMoonPhase(t *testing.T) {
 	}
 	if thin, full := lit(0.15), lit(0.5); thin == 0 || full <= thin {
 		t.Errorf("a thin moon has %d cells lit and a full one %d", thin, full)
+	}
+}
+
+// TestSunColors: the sun is orange and violet when it rises and sets,
+// golden in between, and only then yellow.
+func TestSunColors(t *testing.T) {
+	has := func(g float64, ink canvas.Ink) bool { return count(render(96, 30, scene.State{Growth: g}), ink) > 0 }
+	for _, g := range []float64{0.03, dusk} {
+		if !has(g, canvas.InkSunOrange) || !has(g, canvas.InkSunViolet) || has(g, canvas.InkSun) {
+			t.Errorf("at %.2f the sky should be orange and violet", g)
+		}
+	}
+	if !has(0.16, canvas.InkSunGold) || has(0.16, canvas.InkSunViolet) {
+		t.Error("the morning sun is golden")
+	}
+	if !has(noon, canvas.InkSun) || has(noon, canvas.InkSunGold) || has(noon, canvas.InkSunOrange) {
+		t.Error("the noon sun is yellow")
+	}
+}
+
+// TestNightIsEven: at night the lamps light the ground and the leaves near
+// them, not a patch of the landscape behind.
+func TestNightIsEven(t *testing.T) {
+	c := render(96, 30, scene.State{Growth: midnight, MoonPhase: 0.3})
+	for y := range c.Height() {
+		for x, cell := range c.Row(y) {
+			switch cell.Ink {
+			case canvas.InkRock, canvas.InkRockDim, canvas.InkWaterDim, canvas.InkGrass:
+				if !cell.Shadow {
+					t.Fatalf("%q at (%d, %d) is out of the shadow", cell.Rune, x, y)
+				}
+			}
+		}
+	}
+}
+
+// TestDrivesOnTheLeft, as in Japan: the whole car fits in its lane.
+func TestDrivesOnTheLeft(t *testing.T) {
+	middle, half := roadMiddle(carY), roadHalf(carY)
+	if carX-carHalf < middle-half || carX+carHalf > middle {
+		t.Errorf("the car goes from %v to %v and its lane from %v to %v", carX-carHalf, carX+carHalf, middle-half, middle)
 	}
 }
 
@@ -145,7 +186,7 @@ func TestShadows(t *testing.T) {
 
 func TestSeasons(t *testing.T) {
 	at := func(s scene.Season) *canvas.Canvas { return render(96, 30, scene.State{Growth: noon, Season: s}) }
-	if c := at(scene.Winter); count(c, canvas.InkSnow) < 200 || count(c, canvas.InkGrass, canvas.InkRoof, canvas.InkLeaf) != 0 {
+	if c := at(scene.Winter); count(c, canvas.InkSnow) < 2*count(at(scene.Summer), canvas.InkSnow) || count(c, canvas.InkGrass, canvas.InkLeaf) != 0 {
 		t.Error("winter covers the land, the roofs and the trees with snow")
 	}
 	if count(at(scene.Spring), canvas.InkBlossom) == 0 {

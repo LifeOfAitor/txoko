@@ -1,6 +1,8 @@
 package car
 
 import (
+	"math"
+
 	"github.com/LifeOfAitor/txoko/internal/canvas"
 	"github.com/LifeOfAitor/txoko/internal/scene"
 	"github.com/LifeOfAitor/txoko/internal/scene/nature"
@@ -16,7 +18,7 @@ type tree struct {
 
 func treesFor(seed uint64) []tree {
 	return []tree{
-		{footX: 44, footY: 109, wide: 104, tall: 88, seed: seed},
+		{footX: 16, footY: 109, wide: 96, tall: 84, seed: seed},
 		{footX: 174, footY: 93, wide: 68, tall: 60, seed: seed + 1},
 	}
 }
@@ -71,7 +73,9 @@ func scatter(p picture, seed uint64, season scene.Season) (letters []letter) {
 	}
 	for y := p.dots.Height()/canvas.DotsPerRow - 1; y >= 0 && p.y(y*canvas.DotsPerRow) > horizon+14; y-- {
 		for x := range p.dots.Width() / canvas.DotsPerCol {
-			if nature.Noise(x, y, seed+5) < 0.03 && isLand(p.x(x*canvas.DotsPerCol), p.y(y*canvas.DotsPerRow+2)) {
+			sx, sy := p.x(x*canvas.DotsPerCol), p.y(y*canvas.DotsPerRow+2)
+			behindCar := math.Abs(sx-carX) < carHalf+3 && sy < carY
+			if nature.Noise(x, y, seed+5) < 0.03 && isLand(sx, sy) && !behindCar {
 				letters = append(letters, letter{x, y, canvas.Cell{Rune: glyph, Ink: inks[(x+y)%len(inks)]}})
 			}
 		}

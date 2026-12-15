@@ -70,6 +70,10 @@ func DefaultTheme() Theme {
 	t.Ink[canvas.InkTailLight] = fg(lipgloss.BrightRed).Bold(true)
 	t.Ink[canvas.InkRoof] = fg(lipgloss.Red)
 	t.Ink[canvas.InkLamp] = fg(lipgloss.Yellow)
+	// The only real colors in txoko: no terminal palette has a sunrise.
+	t.Ink[canvas.InkSunGold] = fg(lipgloss.Color("#ffc46b"))
+	t.Ink[canvas.InkSunOrange] = fg(lipgloss.Color("#ff8c5a"))
+	t.Ink[canvas.InkSunViolet] = fg(lipgloss.Color("#b57edc"))
 
 	t.Border = fg(lipgloss.BrightBlack)
 	t.Title = fg(lipgloss.Green).Bold(true)

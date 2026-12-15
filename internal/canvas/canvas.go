@@ -51,6 +51,9 @@ const (
 	InkTailLight  // its lights
 	InkRoof       // roof tiles
 	InkLamp       // warm artificial light: street lamps and windows
+	InkSunGold    // the sun in the morning and the afternoon
+	InkSunOrange  // the sun close to the horizon
+	InkSunViolet  // the sky and the sun's lower edge at dawn and dusk
 
 	// InkCount is the number of inks. Keep it last.
 	InkCount

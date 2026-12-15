@@ -18,7 +18,7 @@ func paintLamps(p picture, s sky) {
 		pole := roadMiddle(l.foot) + roadHalf(l.foot) + 4 + 3*closeness(l.foot)
 		top, head := l.foot-l.tall, pole-l.arm
 		if s.lamps {
-			paintLampLight(p, head, top, l.foot, l.arm*1.75)
+			paintLampLight(p, head, l.foot+1, l.arm*1.9)
 		}
 		gray := func(spot) canvas.Ink { return canvas.InkRock }
 		p.paint(pole, pole+l.arm/20, top, l.foot, gray)
@@ -38,38 +38,28 @@ func paintLamps(p picture, s sky) {
 	}
 }
 
-// paintLampLight draws a faint cone of light below a lamp and a bright pool
-// on the ground. It only shows on empty places, the road and the grass:
-// what stands in the light keeps its own color.
-func paintLampLight(p picture, head, top, foot, reach float64) {
-	p.paint(head-reach*1.15, head+reach*1.15, top+3, foot+reach*0.3, func(d spot) canvas.Ink {
-		switch p.dots.At(d.px, d.py) {
-		case canvas.InkNone, canvas.InkRockDim, canvas.InkGrass, canvas.InkAutumnGold, canvas.InkSnow:
-		default:
+// paintLampLight draws a warm pool of light on the ground below a lamp. It
+// only shows on empty places, the road and the grass: what stands in the
+// light keeps its own color.
+func paintLampLight(p picture, head, foot, reach float64) {
+	p.paint(head-reach, head+reach, foot-reach*0.26, foot+reach*0.26, func(d spot) canvas.Ink {
+		depth, ok := inside(d.x, d.y, head, foot, reach, reach*0.26)
+		if !ok || isSea(d.x, d.y) || d.shade(0.5*depth, canvas.InkLamp) == canvas.InkNone {
 			return leave
 		}
-		tone := 0.0
-		fall := (d.y - top) / (foot - top)
-		if depth, ok := inside(d.x, d.y, head, foot+1, reach*1.15, reach*0.3); ok {
-			tone = 0.62 * depth
-		} else if d.y < foot && math.Abs(d.x-head) < fall*reach*0.8 {
-			tone = 0.13 * (1 - fall*0.4)
-		}
-		if d.shade(tone, canvas.InkLamp) == canvas.InkLamp {
+		switch p.dots.At(d.px, d.py) {
+		case canvas.InkNone, canvas.InkRockDim, canvas.InkGrass, canvas.InkAutumnGold, canvas.InkSnow:
 			return canvas.InkLamp
 		}
 		return leave
 	})
 }
 
-// litByLamp is how much the near lamp lights a place: 1 right below it, 0
-// from the edge of its reach on.
-func litByLamp(x, y float64) float64 {
-	depth, ok := inside(x, y, 124, 70, 56, 48)
-	if !ok {
-		return 0
-	}
-	return depth
+// litByLamp reports whether leaves at that place catch the near lamp's
+// light.
+func litByLamp(x, y float64) bool {
+	_, ok := inside(x, y, 124, 56, 38, 34)
+	return ok
 }
 
 // paintTreeShadow lays a tree's shadow on the ground. The lower the sun,

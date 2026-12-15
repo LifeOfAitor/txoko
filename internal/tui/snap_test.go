@@ -138,3 +138,13 @@ func TestSnap(t *testing.T) {
 		t.Errorf("a chosen size: %v", err)
 	}
 }
+
+// TestSVGRealColors: the few inks that aren't one of the 16 colors keep
+// their own.
+func TestSVGRealColors(t *testing.T) {
+	c := canvas.New(1, 1)
+	c.Set(0, 0, 'o', canvas.InkSunOrange)
+	if out := svg(t, c, DefaultTheme(), ""); !strings.Contains(out, `fill="#ff8c5a"`) {
+		t.Errorf("the orange sun lost its color:\n%s", out)
+	}
+}
