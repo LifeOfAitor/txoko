@@ -292,6 +292,14 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m = m.nextSeason()
 	case "n":
 		// One press flips what you see: day becomes night and back.
+		if _, ok := scenes[m.scene].(scene.Daylight); ok {
+			// Growth moves the sun here, so it jumps half a day, unless
+			// it's your activity or a timer that decides the growth.
+			if !m.live() && !m.pomodoroOn() {
+				m.growth = halfDayLater(m.growth)
+			}
+			return m, nil
+		}
 		if m.night() {
 			m.sky = skyDay
 		} else {
@@ -340,7 +348,20 @@ func (m Model) nextSeason() Model {
 	return m
 }
 
+// halfDayLater is the growth at which a scene with its own daylight shows
+// the other half of the day: the sun's place becomes the moon's. Coming
+// back to the day it stops in the afternoon, before the sun has set.
+func halfDayLater(growth float64) float64 {
+	if growth >= 0.5 {
+		return min(growth-0.5, 0.4)
+	}
+	return growth + 0.5
+}
+
 func (m Model) night() bool {
+	if d, ok := scenes[m.scene].(scene.Daylight); ok {
+		return d.Night(m.growth)
+	}
 	switch m.sky {
 	case skyDay:
 		return false

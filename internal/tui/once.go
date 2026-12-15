@@ -136,6 +136,13 @@ func still(o OnceOptions, frame int) stillFrame {
 	}
 	idx, _ := sceneIndex(o.Scene)
 	f.scene = scenes[idx].Name()
+	if d, ok := scenes[idx].(scene.Daylight); ok {
+		// Growth moves the sun here: asking for a sky moves the growth.
+		if o.Sky != "" && d.Night(o.Growth) != f.night {
+			o.Growth = halfDayLater(clamp01(o.Growth))
+		}
+		f.night = d.Night(o.Growth)
+	}
 
 	moon := randomMoon()
 	if o.MoonPhase != nil {

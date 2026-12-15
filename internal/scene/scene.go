@@ -30,3 +30,9 @@ type Scene interface {
 	// Draw paints the scene onto c, replacing whatever was there.
 	Draw(c *canvas.Canvas, seed uint64, s State)
 }
+
+// Daylight is an optional extra for a Scene whose growth moves the sun, so
+// it's the growth, and not the clock, that says when it's night.
+type Daylight interface {
+	Night(growth float64) bool
+}

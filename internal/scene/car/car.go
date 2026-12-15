@@ -1,26 +1,20 @@
-// Package car draws a mountain road seen from behind a car, on its right
-// lane. It's a prototype: the road bends and runs towards you, with pines
-// on both sides, but there's no car, sky or growth yet.
+// Package car draws a road by the sea, seen from behind a blue car. The
+// landscape stays still and calm: only the center line, the car and the
+// water move a little. Growth is the time of day: the sun crosses the sky
+// in its first half and the moon in the second, when the street lamps and
+// the windows of the village across the water light up.
+//
+// The landscape is drawn with braille dots, eight per cell, and the trees
+// with letters, like the bonsai.
 package car
 
 import (
 	"math"
+	"sync"
 
 	"github.com/LifeOfAitor/txoko/internal/canvas"
 	"github.com/LifeOfAitor/txoko/internal/scene"
-)
-
-// Distances, in meters. Sideways they're measured from the center line:
-// negative to the left, positive to the right.
-const (
-	near       = 6.0   // how far ahead the bottom row of the picture is
-	far        = 120.0 // nothing beyond this is drawn
-	speed      = 1.2   // meters per animation frame: 12 m/s at 10 frames/s
-	roadHalf   = 3.6   // from the center line to each edge
-	lane       = 1.8   // where the camera is: the middle of the right lane
-	dashPeriod = 8.0   // from the start of one center dash to the next
-	dashLength = 4.0
-	dashBlur   = 40.0 // farther than this the dashes run together
+	"github.com/LifeOfAitor/txoko/internal/scene/nature"
 )
 
 // Scene exposes the road through the scene.Scene interface.
@@ -29,120 +23,126 @@ type Scene struct{}
 // Name implements scene.Scene.
 func (Scene) Name() string { return "car" }
 
+// Night implements scene.Daylight: here growth, not the clock, decides.
+func (Scene) Night(growth float64) bool { return isNight(nature.Clamp01(growth)) }
+
 // Draw implements scene.Scene.
 func (Scene) Draw(c *canvas.Canvas, seed uint64, s scene.State) { Draw(c, seed, s) }
-
-// view is the camera: it turns places on the road into places on screen.
-type view struct {
-	center    float64 // the column straight ahead
-	horizon   float64 // the row where the road vanishes
-	rows      float64 // rows of ground below the horizon
-	perMeter  float64 // columns a meter takes at the bottom of the picture
-	travelled float64 // meters driven so far
-}
-
-func newView(w, h, frame int) view {
-	horizon := h * 2 / 5
-	return view{
-		center:    float64(w) / 2,
-		horizon:   float64(horizon),
-		rows:      float64(h - horizon),
-		perMeter:  float64(w) * 0.117,
-		travelled: float64(frame) * speed,
-	}
-}
-
-// distance is how many meters ahead the ground seen at height y is. It's
-// the perspective division turned around: halfway down to the bottom of
-// the picture is twice as far as the bottom.
-func (v view) distance(y float64) float64 {
-	if y <= v.horizon {
-		return far
-	}
-	return min(far, near*v.rows/(y-v.horizon))
-}
-
-// row is the height at which the ground z meters ahead is seen.
-func (v view) row(z float64) float64 { return v.horizon + near*v.rows/z }
-
-// column is where a point z meters ahead and side meters from the center
-// line is seen. Dividing by the distance brings everything together far
-// away.
-func (v view) column(side, z float64) float64 {
-	return v.center + (side-lane+v.bend(z))*v.perMeter*near/z
-}
-
-// bend is how many meters the road has drifted sideways z meters ahead. We
-// always look along the road, so its position and slope right here are
-// taken away: it leaves the camera straight and turns in the distance.
-func (v view) bend(z float64) float64 {
-	return curve(v.travelled+z) - curve(v.travelled) - z*slope(v.travelled)
-}
-
-// curve is the road's path: two waves of different length, so the turns
-// don't repeat in an obvious way. slope is how fast it drifts sideways.
-func curve(d float64) float64 {
-	return 36*math.Sin(d*0.013) + 18*math.Sin(d*0.029+1.3)
-}
-
-func slope(d float64) float64 {
-	return 36*0.013*math.Cos(d*0.013) + 18*0.029*math.Cos(d*0.029+1.3)
-}
 
 // Draw paints the road onto c, replacing whatever was there.
 func Draw(c *canvas.Canvas, seed uint64, s scene.State) {
 	c.Clear()
-	w, h := c.Width(), c.Height()
-	if w < 12 || h < 6 {
+	if c.Width() < 12 || c.Height() < 6 {
 		return
 	}
-	v := newView(w, h, s.Frame)
-	for x := range w {
-		c.Set(x, int(v.horizon)-1, '_', canvas.InkRockDim)
+	l := landscapeFor(c.Width(), c.Height(), seed, s)
+
+	p := l.picture
+	p.dots = p.dots.Clone()
+	paintCenterLine(p, s.Frame)
+	paintCar(p, l.sky, s.Frame)
+	p.dots.Draw(c)
+	for _, t := range l.letters {
+		c.Set(t.x, t.y, t.cell.Rune, t.cell.Ink)
 	}
-	for y := int(v.horizon); y < h; y++ {
-		drawLine(c, v, y, -roadHalf, canvas.InkRock)
-		drawLine(c, v, y, roadHalf, canvas.InkRock)
-		drawCenter(c, v, y)
+
+	if l.sky.night {
+		dim(c, p)
+		nature.DrawFireflies(c, c.Height()-2, l.leaves, 1, s.Frame, s.Season)
 	}
-	drawPines(c, v, seed)
+	nature.DrawWeather(c, seed, c.Height()-1, l.leaves, 1, s.Frame, s.Season)
 }
 
-// drawLine draws, in row y, the line painted side meters from the center.
-// It can cross several columns within one row, so it's a slash plus the
-// underscores that join it to the row below:
-//
-//	  /   \
-//	__/     \__
-func drawLine(c *canvas.Canvas, v view, y int, side float64, ink canvas.Ink) {
-	top := v.column(side, v.distance(float64(y)))
-	bottom := v.column(side, v.distance(float64(y+1)))
-	from, to := int(math.Floor(top)), int(math.Floor(bottom))
-	switch {
-	case math.Abs(bottom-top) < 0.4:
-		c.Set(from, y, '|', ink)
-	case bottom < top:
-		c.Set(from, y, '/', ink)
-		for x := to + 1; x < from; x++ {
-			c.Set(x, y, '_', ink)
-		}
-	default:
-		c.Set(from, y, '\\', ink)
-		for x := from + 1; x < to; x++ {
-			c.Set(x, y, '_', ink)
+// dim puts the night's shadow over everything that has no light of its own
+// and isn't lit by the street lamp. Leaves right under it turn warm.
+func dim(c *canvas.Canvas, p picture) {
+	for y := range c.Height() {
+		for x, cell := range c.Row(y) {
+			switch cell.Ink {
+			case canvas.InkMoon, canvas.InkMoonDark, canvas.InkStar, canvas.InkStarDim, canvas.InkLamp, canvas.InkTailLight:
+				continue
+			}
+			light := litByLamp(p.x(x*canvas.DotsPerCol), p.y(y*canvas.DotsPerRow))
+			switch isLeaf := cell.Rune < 0x2800 && cell.Ink != canvas.InkWood && cell.Ink != canvas.InkWoodDim; {
+			case light == 0:
+				c.Shade(x, y)
+			case light > 0.25 && isLeaf && cell.Rune != ' ':
+				c.Set(x, y, cell.Rune, canvas.InkLamp)
+			}
 		}
 	}
 }
 
-// drawCenter draws the dashed center line in row y. Far away a row covers
-// several dashes at once, so they blur into a steady dotted line.
-func drawCenter(c *canvas.Canvas, v view, y int) {
-	z := v.distance(float64(y) + 0.5)
-	if z > dashBlur {
-		c.SetIfEmpty(int(math.Floor(v.column(0, z))), y, '.', canvas.InkRockDim)
-		return
+// landscape is everything that stays still.
+type landscape struct {
+	picture picture
+	sky     sky
+	letters []letter
+	leaves  []nature.Mark
+}
+
+// Growth moves the sun in small steps, and the clouds and the waves drift
+// slowly, so the same landscape serves many frames.
+const (
+	skySteps   = 500 // positions of the sun and the moon
+	driftEvery = 30  // frames between steps of the clouds and the waves
+)
+
+type landscapeKey struct {
+	w, h, step, drift int
+	seed              uint64
+	season            scene.Season
+	phase             float64
+}
+
+// Painting a landscape costs far more than adding the moving parts, so the
+// last one is kept.
+var cache struct {
+	sync.Mutex
+	key  landscapeKey
+	last *landscape
+}
+
+func landscapeFor(w, h int, seed uint64, s scene.State) *landscape {
+	key := landscapeKey{
+		w: w, h: h, seed: seed, season: s.Season, phase: s.MoonPhase,
+		step: int(math.Floor(nature.Clamp01(s.Growth) * skySteps)), drift: s.Frame / driftEvery,
 	}
-	if math.Mod(v.travelled+z, dashPeriod) < dashLength {
-		drawLine(c, v, y, 0, canvas.InkPetalYellow)
+	cache.Lock()
+	defer cache.Unlock()
+	if cache.last == nil || cache.key != key {
+		cache.key, cache.last = key, newLandscape(key)
 	}
+	return cache.last
+}
+
+// newLandscape paints from the back to the front, so what's closer covers
+// what's behind it.
+func newLandscape(k landscapeKey) *landscape {
+	p := newPicture(k.w, k.h)
+	l := &landscape{picture: p, sky: newSky(p, float64(k.step)/skySteps, k.phase)}
+	trees := treesFor(k.seed)
+
+	l.sky.paint(p, k.seed, k.drift)
+	paintMountains(p, k.seed, l.sky, k.season)
+	paintSea(p, k.seed, l.sky, k.drift)
+	paintVillage(p, l.sky, k.season)
+	paintLand(p, k.seed, k.season)
+	paintAsphalt(p, k.seed)
+	if !l.sky.night {
+		for _, t := range trees {
+			paintTreeShadow(p, l.sky, t)
+		}
+	}
+	paintRoadEdges(p)
+	paintGuardrail(p)
+	paintLamps(p, l.sky)
+
+	l.letters = scatter(p, k.seed, k.season)
+	for _, t := range trees {
+		letters, leaves := t.draw(p, k.season)
+		l.letters = append(l.letters, letters...)
+		l.leaves = append(l.leaves, leaves...)
+	}
+	return l
 }
