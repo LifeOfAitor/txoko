@@ -35,10 +35,22 @@ func newSky(p picture, growth, phase float64) sky {
 	}
 	s.high = math.Sin(angle)
 	reach := min(96, (p.right()-p.left())/2-discRadius-4)
-	height := min(70, max(8, horizon-p.top()-discRadius*2-2))
+	height := arcHeight(horizon - p.top() - discRadius*2 - 2)
 	s.x = p.center - math.Cos(angle)*reach
 	s.y = horizon - 6 - s.high*height
 	return s
+}
+
+// arcHeight is how high the sun and the moon climb, given the room above
+// the horizon. They use all of it up to a point. In a tall canvas they take
+// about two thirds of the rest: enough to fill the sky, without leaving
+// the landscape behind.
+func arcHeight(room float64) float64 {
+	const usual = 40.0
+	if room > usual {
+		return usual + (room-usual)*0.65
+	}
+	return max(8, room)
 }
 
 // low reports whether the sun is close to the horizon: dawn or dusk.
