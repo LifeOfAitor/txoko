@@ -94,6 +94,23 @@ func TestSunAndMoonShowTheProgress(t *testing.T) {
 	}
 }
 
+// TestTallSky: in a tall canvas the sun climbs to the upper half of the
+// sky at noon instead of staying close to the mountains, and never leaves it.
+func TestTallSky(t *testing.T) {
+	for _, size := range [][2]int{{55, 50}, {32, 60}, {82, 60}} {
+		p := newPicture(size[0], size[1])
+		noonSky := newSky(p, noon, 0)
+		if middle := (p.top() + horizon) / 2; noonSky.y > middle {
+			t.Errorf("%v: at noon the sun is at %.0f, below the middle of the sky (%.0f)", size, noonSky.y, middle)
+		}
+		for g := 0.0; g <= 1; g += 0.01 {
+			if s := newSky(p, g, 0); s.y-discRadius < p.top() {
+				t.Fatalf("%v at %.2f: the sun or the moon leaves the canvas", size, g)
+			}
+		}
+	}
+}
+
 // TestMoonPhase: the moon follows the phase it's given.
 func TestMoonPhase(t *testing.T) {
 	lit := func(phase float64) int {
